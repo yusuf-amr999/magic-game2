@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic Classroom 3D</title>
+<meta name="claude:search" content="A 3D classroom game for young English learners practising this, that, these and those. Players answer whether things are near or far and one or many, tap the right objects, and walk up to far things to see the word change. Solo or two teams.">
+<style>
+:root{--ink:#251733;--pink:#f94fae;--hot:#d9067f;--cream:#fff8ee;--ok:#1f9d63}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Fredoka,'Trebuchet MS',sans-serif;background:var(--ink);color:var(--ink);height:100vh;height:100dvh;overflow:hidden;user-select:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pill{background:var(--cream);border-radius:99px;padding:8px 16px;font-weight:700;box-shadow:0 4px 0 #0003}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;font-size:clamp(13px,2.4vw,19px)}
+#top>*{pointer-events:auto}
+.team{border:4px solid transparent;white-space:nowrap}.team.on{border-color:var(--pink)}
+#ask{position:fixed;top:66px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;text-align:center;font-size:clamp(17px,3.4vw,30px);border-radius:22px}
+
+#bottom{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px}
+#words{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(680px,100%)}
+#words button{background:var(--pink);color:#fff;font-size:clamp(20px,5vw,34px);font-weight:700;padding:12px 0;border-radius:18px;box-shadow:0 6px 0 var(--hot);text-shadow:0 2px 0 #0003}
+#words button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--hot)}
+#words button:disabled{opacity:.35;cursor:default}
+#msg{position:fixed;top:122px;font-size:clamp(16px,3vw,24px);text-align:center;border-radius:20px;max-width:94vw}
+#msg b{color:var(--hot)}
+#acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{background:#ffd23f;font-weight:700;font-size:clamp(17px,3.5vw,24px);padding:12px 24px;border-radius:99px;box-shadow:0 5px 0 #c99a00}
+.tag{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font-weight:700;font-size:13px;color:#fff;background:var(--ink);border-radius:99px;padding:3px 12px;border:2px solid #fff}
+</style>
+<canvas id="c" aria-label="3D classroom"></canvas>
+<div id="tag" class="tag hide"></div>
+<div id="top" class="hide">
+  <div class="pill team" id="t0"></div>
+  <div class="pill" id="count"></div>
+  <div class="pill team" id="t1"></div>
+  <button class="pill" id="home" aria-label="Back to menu">🏠</button>
+  <button class="pill" id="snd" aria-label="Sound">🔊</button>
+</div>
+<div id="ask" class="pill hide"></div>
+<div id="bottom" class="hide">
+  <div id="msg" class="pill hide" role="status"></div>
+  <div id="acts"></div>
+  <div id="words"><button>This</button><button>That</button><button>These</button><button>Those</button></div>
+</div>
+
+<style>
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#25173388;overflow:auto}
+.card{background:var(--cream);border-radius:30px;padding:26px 22px;text-align:center;width:min(540px,100%);box-shadow:0 12px 0 #0004;margin:auto}
+.card h1{font-size:clamp(30px,7vw,50px);color:var(--hot);line-height:1.05}
+.card p{margin:10px 0;font-size:18px}
+.card small{display:block;margin-top:12px;opacity:.7}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+</style>
+<div class="screen" id="start"><div class="card">
+  <h1>Magic Classroom ✨</h1>
+  <p>This · That · These · Those</p>
+  <p>👀 Look: <b>one or many?</b> &nbsp; <b>Near or far?</b><br>🚶 Walk to far things and watch the word change!</p>
+  <div class="row"><button class="big" data-n="1">⭐ One player</button><button class="big" data-n="2">🏆 Two teams</button></div>
+  <small>English · Year 1 · Teacher: Basant Ragab El-Kholy</small>
+</div></div>
+<style>
+#hand,#end{background:#251733cc;z-index:3}
+#end .card,#hand .card{position:relative;z-index:5;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@media(max-height:500px){#end .card{padding:8px 14px}#end h1{font-size:26px}#boards{margin:26px 0 2px}.res{padding:4px}.res .n{font-size:30px}#end .card p{margin:2px 0;font-size:14px}#end .row{margin-top:4px}#end .card p:last-of-type{display:none}}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+#boards{display:flex;gap:12px;justify-content:center;align-items:flex-end;margin:34px 0 8px}
+.res{flex:1;max-width:220px;border-radius:24px;padding:18px 8px;background:#fff;position:relative;border:5px solid #ddd}
+.res .n{font-size:52px;font-weight:700;line-height:1.1}
+.res .s{font-size:17px;letter-spacing:1px;min-height:24px}
+.res.win{background:linear-gradient(#fff6c2,#ffd23f);border-color:var(--pink);transform:scale(1.08);box-shadow:0 0 0 6px #ffd23f66,0 0 40px #ffd23f;animation:glow 1s ease-in-out infinite alternate}
+.res.win::before{content:"👑";position:absolute;top:-42px;left:0;right:0;font-size:44px}
+.res.lose{opacity:.38;filter:grayscale(1);transform:scale(.9)}
+@keyframes glow{to{box-shadow:0 0 0 12px #f94fae55,0 0 70px #ffd23f}}
+#party{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+#party i{position:absolute;top:-20px;width:10px;height:16px;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(40px,110vh) rotate(720deg)}}
+#party b{position:absolute;bottom:-160px;font-size:64px;font-weight:400;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-125vh)}}
+</style>
+<div class="screen hide" id="hand"><div class="card">
+  <h1>Team 1 finished! 👏</h1>
+  <p id="handscore"></p>
+  <p style="font-size:26px;font-weight:700">🚀 Team 2, it's your turn!</p>
+  <div class="row"><button class="big" id="go2">Start Team 2 ▶</button></div>
+</div></div>
+<div class="screen hide" id="end"><div id="party" aria-hidden="true"></div><div class="card">
+  <h1 id="title"></h1>
+  <div id="boards"></div>
+  <p id="result"></p>
+  <p>✅ one or many &nbsp; ✅ near or far<br>✅ this, that, these, those</p>
+  <div class="row"><button class="big" id="again">🏠 Choose again</button></div>
+</div></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#f6e3c8');
+const cam=new THREE.PerspectiveCamera(50,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb08a66,.72));
+const sun=new THREE.DirectionalLight(0xfff1d6,.55);sun.position.set(-7,12,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:16,bottom:-16,far:45});sun.shadow.bias=-.0006;scene.add(sun);
+
+const mats={},mat=c=>mats[c]||(mats[c]=new THREE.MeshStandardMaterial({color:c,roughness:.65}));
+function mesh(g,c,x=0,y=0,z=0,p=scene){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const box=(w,h,d,c,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const cyl=(a,b,h,c,x,y,z,p)=>mesh(new THREE.CylinderGeometry(a,b,h,28),c,x,y,z,p);
+const ball=(r,c,x,y,z,p)=>mesh(new THREE.SphereGeometry(r,32,24),c,x,y,z,p);
+
+/* room */
+for(let i=-10;i<10;i++)box(1.2,.2,32,i%2?'#d9a873':'#d29e68',i*1.2+.6,-1.9,-4).castShadow=false;
+box(26,14,.4,'#f8e7c9',0,4,-17.4);box(.4,14,32,'#f3d9b5',-11,4,-3);box(.4,14,32,'#f3d9b5',11,4,-3);
+box(26,.7,.5,'#e78fb8',0,-1.45,-17.2);
+box(9,4,.2,'#9a6a45',0,4.6,-17.1);box(8.6,3.6,.2,'#2f7d68',0,4.6,-17);
+function sign(text,w,h,x,y,z,color){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const g=c.getContext('2d');g.fillStyle=color;g.font='700 110px Fredoka,Trebuchet MS';g.textAlign='center';g.textBaseline='middle';g.fillText(text,512,c.height/2);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.set(x,y,z);scene.add(m)}
+sign('Look and say!',8,2,0,4.8,-16.85,'#fff');
+for(const s of[-1,1]){for(const z of[-12,-5]){box(.15,4.4,3.6,'#ffffff',s*10.75,4,z);box(.18,4,3.2,'#a9dcf5',s*10.72,4,z);box(.22,4,.14,'#ffffff',s*10.7,4,z);box(.22,.14,3.2,'#ffffff',s*10.7,4,z)}}
+const flags=['#f94fae','#ffd23f','#4cc9f0','#80d66b','#9d7bff'];
+for(let i=0;i<23;i++){const f=mesh(new THREE.ConeGeometry(.34,.7,3),flags[i%5],i-11,7.6-Math.sin(i/22*Math.PI)*.6,-16.9);f.rotation.x=Math.PI}
+cyl(.8,.8,.15,'#f94fae',7,5.6,-17.1).rotation.x=Math.PI/2;cyl(.65,.65,.17,'#ffffff',7,5.6,-17.08).rotation.x=Math.PI/2;
+box(.08,.5,.06,'#251733',7,5.8,-16.98);box(.35,.08,.06,'#251733',7.15,5.6,-16.98);
+function table(x,z,w,d,top){box(w,.22,d,'#f0c78d',x,top-.11,z);for(const i of[-1,1])for(const j of[-1,1])cyl(.09,.09,top+1.8,'#8b93a7',x+i*(w/2-.25),(top-.22-1.8)/2,z+j*(d/2-.25))}
+table(0,3,5.8,2.2,.9);            /* your desk */
+table(0,-10,11.6,2,.9); /* far desk */
+for(const x of[-8,8])for(const z of[-3,-8]){table(x,z,2,1.4,.3);box(1.2,.18,1.1,flags[(x>0)*2+1],x,-.5,z+1.3);box(1.2,1.2,.16,flags[(x>0)*2+1],x,.1,z+1.85)}
+
+/* objects: each stands on y=0 */
+const COL=['#e63946','#2a9df4','#ffb703','#43aa8b','#8e5cf7'];
+const make={
+ pen(c){const g=new THREE.Group(),b=new THREE.Group();g.add(b);cyl(.1,.1,1,c,0,0,0,b);cyl(.015,.1,.24,'#d7dbe2',0,-.62,0,b);cyl(.11,.11,.3,'#251733',0,.64,0,b);box(.04,.5,.05,'#d7dbe2',0,.5,.13,b);b.rotation.z=1.25;b.position.y=.3;return g},
+ book(c){const g=new THREE.Group();box(.82,.06,1,c,0,.03,0,g);box(.76,.2,.94,'#fffdf5',.02,.16,0,g);box(.82,.06,1,c,0,.29,0,g);box(.07,.32,1,c,-.4,.16,0,g);box(.45,.02,.2,'#ffffff',.04,.33,-.15,g);g.rotation.y=.35;return g},
+ apple(){const g=new THREE.Group();ball(.36,'#e63946',0,.34,0,g).scale.y=.95;cyl(.03,.03,.25,'#6b4226',0,.75,0,g);const l=ball(.14,'#43aa3b',.15,.75,0,g);l.scale.set(1,.3,.6);return g},
+ ball(c){const g=new THREE.Group();ball(.43,c,0,.43,0,g);const r=mesh(new THREE.TorusGeometry(.43,.05,10,40),'#ffffff',0,.43,0,g);r.rotation.set(1.2,.3,0);return g},
+ bag(c){const g=new THREE.Group();box(.75,.82,.42,c,0,.41,0,g);cyl(.375,.375,.42,c,0,.8,0,g).rotation.x=Math.PI/2;box(.55,.36,.14,'#ffd23f',0,.3,.27,g);mesh(new THREE.TorusGeometry(.16,.045,10,24,Math.PI),'#251733',0,1.16,0,g);return g},
+ cup(c){const g=new THREE.Group();cyl(.3,.24,.58,c,0,.29,0,g);const h=mesh(new THREE.TorusGeometry(.18,.055,10,24),c,.31,.3,0,g);return g}
+};
+const NAMES=Object.keys(make);
+const items=new THREE.Group();scene.add(items);
+let groups=[];
+/* spot: near/far, one/many, side -1|0|1 */
+function place(name,near,many,side){
+ const g=new THREE.Group(),n=many?3:1,color=COL[Math.random()*COL.length|0];
+ const s=near?(side?.8:1.15):(side?1.5:2.1),gap=(side?.55:.8)*s/(near?1:1.15);
+ for(let i=0;i<n;i++){const o=make[name](color);o.scale.setScalar(s*(many?.82:1));o.position.set((i-(n-1)/2)*gap*(many?1:0),0,many&&i===1?-.3:.1);g.add(o)}
+ g.position.set(side*(near?1.45:3.5),.9,near?3:-10);
+ const hit=new THREE.Mesh(new THREE.BoxGeometry(near?(side?2.1:3.4):5,near?1.7:3.4,2),new THREE.MeshBasicMaterial({visible:false}));
+ hit.position.y=near?.6:1.3;g.add(hit);
+ g.userData={name,near,many,hit,y:.9};items.add(g);groups.push(g);return g}
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.07,10,60),new THREE.MeshBasicMaterial({color:'#f94fae'}));
+ring.rotation.x=Math.PI/2;ring.visible=false;scene.add(ring);
+let target=null;
+function mark(g){target=g;ring.visible=!!g;if(g){const {near,many}=g.userData;ring.position.set(g.position.x,.94,g.position.z);const r=(many?1.35:.75)*(near?1:1.7);ring.scale.set(r,near?.75*Math.min(r,1.2):r*.6,1)}}
+
+/* camera */
+const home={p:new THREE.Vector3(0,3.9,8.4),l:new THREE.Vector3(0,1.1,-2)};
+const camP=home.p.clone(),camL=home.l.clone();let goal=home,mx=0,my=0;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
+ const need=2*Math.atan(3.1/6/cam.aspect)*180/Math.PI;cam.fov=Math.min(82,Math.max(46,need));cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+
+/* sound */
+let sound=true,ac;
+function beep(list){if(!sound)return;try{ac=ac||new AudioContext();list.forEach((f,i)=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+i*.11;o.frequency.value=f;v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(e){}}
+function say(t){if(!sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+
+/* game */
+const WORD=(near,many)=>near?(many?'These':'This'):(many?'Those':'That');
+const plural=n=>n+'s';
+const sentence=(name,near,many)=>many?`${WORD(near,many)} are ${plural(name)}.`:`${WORD(near,many)} is ${name==='apple'?'an':'a'} ${name}.`;
+const ROUNDS=8;
+let teams=1,team=0,round=0,score=[0,0],first=true,done=false,plans=[],plan=[];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function hud(){$('#t0').textContent=(teams>1?'Team 1 ':'')+'⭐ '+score[0];$('#t1').textContent='Team 2 ⭐ '+score[1];$('#t1').classList.toggle('hide',teams<2);
+ $('#t0').classList.toggle('on',teams>1&&team===0);$('#t1').classList.toggle('on',teams>1&&team===1);$('#count').textContent=(round+1)+' / '+ROUNDS}
+function msg(h){$('#msg').innerHTML=h;$('#msg').classList.toggle('hide',!h)}
+function button(label,fn){const b=document.createElement('button');b.className='big';b.textContent=label;b.onclick=fn;$('#acts').append(b)}
+/* both teams get the same mix: each near/far + one/many twice, 2 tap rounds */
+function makePlan(){const c=()=>shuffle([[1,0],[1,1],[0,0],[0,1]]);
+ return [...c(),...c()].map(([near,many],i)=>({near:!!near,many:!!many,tap:i%4===3,name:NAMES[Math.random()*NAMES.length|0]}))}
+function show(id){['start','hand','end'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));
+ const playing=!id;$('#top').classList.toggle('hide',!playing);$('#bottom').classList.toggle('hide',!playing);$('#ask').classList.toggle('hide',!playing);
+ if(id!=='end')$('#party').innerHTML=''}
+function clearBoard(){items.clear();groups=[];mark(null);goal=home}
+function menu(){clearBoard();plans=[];plan=[];score=[0,0];team=round=0;show('start')}
+function start(n){teams=n;team=0;round=0;score=[0,0];plans=[makePlan(),makePlan()];plan=plans[0];show();next()}
+function startTeam2(){team=1;round=0;plan=plans[1];show();next()}
+function next(){
+ $('#words').classList.remove('hide');
+ if(round>=ROUNDS)return endTurn();
+ const r=plan[round];first=true;done=false;goal=home;
+ items.clear();groups=[];mark(null);$('#acts').innerHTML='';msg('');hud();
+ $('#ask').classList.remove('hide');
+ document.querySelectorAll('#words button').forEach(b=>b.disabled=false);
+ $('#words').classList.toggle('hide',r.tap);
+ if(r.tap){
+  for(const near of[true,false])for(const many of[false,true])place(r.name,near,many,many?1:-1);
+  const s=sentence(r.name,r.near,r.many);$('#ask').textContent='👆 Tap: “'+s+'”';say(s)
+ }else{mark(place(r.name,r.near,r.many,0));$('#ask').textContent='Point and say! Which word?';}
+}
+function hint(){const r=plan[round];return `Think: <b>one or many?</b> ${r.many?'I see many.':'I see one.'}<br><b>Near or far?</b> Look at the pink ring.`}
+function win(){
+ const r=plan[round];done=true;if(first)score[team]++;hud();beep([523,659,784,1047]);
+ const s=sentence(r.name,r.near,r.many);msg(`🎉 <b>${s}</b>`);say(s);
+ document.querySelectorAll('#words button').forEach(b=>b.disabled=true);
+ $('#words').classList.add('hide');
+ if(!r.near)button('🚶 Walk closer!',walk);
+ button(round===ROUNDS-1?(teams>1&&team===0?'Team 1 done ✅':'See my score 🏁'):'Next ➡️',()=>{round++;next()});
+}
+function walk(){
+ const g=target,s=sentence(g.userData.name,true,g.userData.many);
+ goal={p:new THREE.Vector3(g.position.x,3.9,-4),l:new THREE.Vector3(g.position.x,1.2,-10.3)};
+ $('#acts').firstChild.remove();msg(`Now it is near! <b>${s}</b>`);say('Now it is near! '+s);
+}
+document.querySelectorAll('#words button').forEach(b=>b.onclick=()=>{
+ if(done)return;const r=plan[round];
+ if(b.textContent===WORD(r.near,r.many))return win();
+ first=false;b.disabled=true;beep([220,180]);msg(hint())});
+const ray=new THREE.Raycaster();
+$('#c').addEventListener('pointerdown',e=>{
+ if(done||!plan[round]||!plan[round].tap||$('#bottom').classList.contains('hide'))return;
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
+ const h=ray.intersectObjects(groups.map(g=>g.userData.hit))[0];if(!h)return;
+ const g=h.object.parent,r=plan[round],u=g.userData;
+ if(u.near===r.near&&u.many===r.many){mark(g);return win()}
+ first=false;beep([220,180]);const s=sentence(u.name,u.near,u.many);msg(`You tapped: <b>${s}</b> Try again!`);say(s)});
+function endTurn(){
+ clearBoard();
+ if(teams>1&&team===0){$('#handscore').textContent=`You got ${score[0]} stars out of ${ROUNDS} ⭐`;show('hand');beep([523,659,784,1047]);return}
+ finish()}
+const stars=n=>'⭐'.repeat(n)||'–';
+function finish(){
+ show('end');
+ const tie=teams>1&&score[0]===score[1];
+ const card=(i,cls,label)=>`<div class="res ${cls}"><div>${label}</div><div class="n">${score[i]}</div><div class="s">${stars(score[i])}</div></div>`;
+ if(teams<2){$('#title').textContent='Well done! 🎉';$('#boards').innerHTML=card(0,'win','My score');$('#result').textContent=`${score[0]} stars out of ${ROUNDS}!`}
+ else{const w=score[0]>score[1]?0:1;
+  $('#title').textContent=tie?"It's a tie! 🤝":`Team ${w+1} wins! 🏆`;
+  $('#boards').innerHTML=[0,1].map(i=>card(i,tie||i===w?'win':'lose','Team '+(i+1))).join('');
+  $('#result').textContent=tie?'Two super teams!':`Good try, Team ${2-w}! 💪`}
+ party();cheer();say($('#title').textContent.replace(/[^\w !']/g,''))}
+function party(){
+ let h='';const R=Math.random;
+ for(let i=0;i<110;i++)h+=`<i style="left:${R()*100}%;background:${flags[i%5]};animation-duration:${2.5+R()*3}s;animation-delay:${-R()*5}s"></i>`;
+ for(let i=0;i<10;i++)h+=`<b style="left:${i<5?i*5:78+(i-5)*4}%;filter:hue-rotate(${i*47}deg);animation-duration:${6+R()*4}s;animation-delay:${R()*3}s">🎈</b>`;
+ $('#party').innerHTML=h}
+/* fanfare + applause */
+function cheer(){if(!sound)return;try{ac=ac||new AudioContext();const t0=ac.currentTime;
+ [[523,0],[659,.14],[784,.28],[1047,.42,.35],[784,.78],[1047,.92,.8]].forEach(([f,at,len=.14])=>{for(const [m,type] of[[1,'triangle'],[1.5,'sine']]){const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=f*m;v.gain.setValueAtTime(m===1?.18:.06,t0+at);v.gain.exponentialRampToValueAtTime(.001,t0+at+len+.1);o.connect(v).connect(ac.destination);o.start(t0+at);o.stop(t0+at+len+.12)}});
+ const buf=ac.createBuffer(1,ac.sampleRate*.04,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3;
+ for(let i=0;i<220;i++){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain(),at=1+Math.random()*3;n.buffer=buf;f.type='bandpass';f.frequency.value=900+Math.random()*1800;v.gain.value=.12*Math.min(1,(4-at)/1.5);n.connect(f).connect(v).connect(ac.destination);n.start(t0+at)}
+}catch(e){}}
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>start(+b.dataset.n));
+$('#again').onclick=menu;$('#home').onclick=menu;$('#go2').onclick=startTeam2;
+$('#snd').onclick=()=>{sound=!sound;$('#snd').textContent=sound?'🔊':'🔇'};
+
+/* idle scene behind the title */
+place('ball',true,false,-1);place('book',true,true,1);place('bag',false,true,-1);place('apple',false,false,1);
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({teams,team,round,score,plans}));
+function resume(d){if(!d?.plans?.length)return;({teams,team,round,score,plans}=d);plan=plans[team];show();next()}
+hot?.ready?hot.ready(resume):resume(hot?.data);
+
+const clock=new THREE.Clock(),v=new THREE.Vector3();
+(function loop(){requestAnimationFrame(loop);
+ const t=clock.getElapsedTime();
+ camP.lerp(goal.p,.045);camL.lerp(goal.l,.045);
+ cam.position.set(camP.x+mx*.9,camP.y-my*.5,camP.z);cam.lookAt(camL);
+ groups.forEach((g,i)=>g.position.y=g.userData.y+(g===target?Math.abs(Math.sin(t*2.5))*.14:0));
+ if(ring.visible)ring.material.color.setHSL(.91,.94,.55+Math.sin(t*5)*.12);
+ const tag=$('#tag');
+ if(target&&goal===home&&!$('#bottom').classList.contains('hide')){
+  const n=target.userData.near;v.set(target.position.x,n?1.95:3.9,target.position.z).project(cam);
+  tag.textContent=n?'✋ NEAR':'👉 FAR AWAY';tag.style.left=(v.x+1)/2*innerWidth+'px';tag.style.top=(1-v.y)/2*innerHeight+'px';tag.classList.remove('hide')
+ }else tag.classList.add('hide');
+ renderer.render(scene,cam)})();
+</script>
+</body>
+</html>
